@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ekspedisi Proklamasi 1945 - Merdeka!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Montserrat:wght@700;800&display=swap');
+        
+        :root {
+            --id-red: #e11d48;
+            --id-white: #ffffff;
+            --id-gold: #fbbf24;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, #fff5f5 0%, #fee2e2 100%);
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .drop-zone {
+            min-height: 90px;
+            border: 3px dashed #fca5a5;
+            background: #fffcfc;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--id-red);
+            background-color: #ffe4e6;
+            transform: scale(1.02);
+        }
+
+        .draggable-item {
+            cursor: grab;
+            user-select: none;
+            transition: all 0.2s;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        .match-btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .match-btn.selected {
+            background-color: var(--id-red) !important;
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+        }
+
+        .match-btn.matched {
+            background-color: #10b981 !important;
+            color: white;
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        .certificate-bg {
+            background: white;
+            border: 20px solid #8b0000;
+            padding: 50px;
+            position: relative;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+
+        .certificate-bg::before {
+            content: '';
+            position: absolute;
+            top: 8px; left: 8px; right: 8px; bottom: 8px;
+            border: 3px solid #d4af37;
+        }
+
+        .flag-pattern {
+            background-image: linear-gradient(45deg, #e11d48 25%, transparent 25%, transparent 75%, #e11d48 75%, #e11d48), 
+                              linear-gradient(45deg, #e11d48 25%, transparent 25%, transparent 75%, #e11d48 75%, #e11d48);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            opacity: 0.05;
+        }
+
+        .btn-bounce:hover {
+            animation: bounce 0.5s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn { animation: fadeIn 0.5s ease-out forwards; }
+    </style>
+</head>
+<body class="p-4 md:p-8 relative">
+    <div class="fixed inset-0 flag-pattern pointer-events-none"></div>
+
+    <!-- Audio Element - Sekarang menggunakan Link GitHub Bapak -->
+    <audio id="bgMusic" loop preload="auto">
+        <source src="https://github.com/rozzyestifar/Sejarah-11/raw/refs/heads/main/Satu_Tanah_Air.mp3" type="audio/mpeg">
+        Browser Anda tidak mendukung elemen audio.
+    </audio>
+
+    <!-- Container Utama -->
+    <div id="game-container" class="relative z-10 glass-card rounded-3xl shadow-2xl w-full max-w-4xl mx-auto overflow-hidden border-4 border-white">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-red-600 via-red-500 to-red-600 p-8 text-white text-center relative">
+            <button onclick="toggleMusic()" id="musicBtn" class="absolute top-4 right-4 bg-white/20 hover:bg-white/40 p-2 rounded-full transition-all z-20">
+                <span id="musicIcon" class="text-xl">🔇</span>
+            </button>
+
+            <div class="absolute top-2 left-4 opacity-30 hidden md:block">
+                <svg width="80" height="40" viewBox="0 0 80 40">
+                    <rect width="80" height="20" fill="white" />
+                    <rect width="80" height="20" y="0" fill="#e11d48" />
+                    <rect width="80" height="20" y="20" fill="white" />
+                </svg>
+            </div>
+
+            <h1 class="text-3xl md:text-4xl font-black uppercase tracking-tighter mb-1">Ekspedisi Merdeka!</h1>
+            <p id="level-title" class="text-yellow-200 font-semibold tracking-widest text-sm uppercase">Siap Menjadi Pahlawan Sejarah?</p>
+            <div class="absolute bottom-0 left-0 w-full h-1 bg-yellow-400"></div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full bg-gray-100 h-4 overflow-hidden flex">
+            <div id="progress-bar" class="bg-gradient-to-r from-yellow-400 to-yellow-500 h-full transition-all duration-700 ease-out" style="width: 0%"></div>
+        </div>
+
+        <div class="p-6 md:p-10">
+            
+            <!-- Layar Awal -->
+            <div id="start-screen" class="space-y-8 text-center animate-fadeIn">
+                <div class="relative inline-block">
+                    <div class="absolute -inset-4 bg-red-100 rounded-full blur-xl animate-pulse"></div>
+                    <svg class="relative w-48 h-32 mx-auto" viewBox="0 0 200 100">
+                        <path d="M10,50 Q30,40 50,50 T90,50 T130,50 T170,50 T190,40" stroke="#e11d48" stroke-width="4" fill="none" />
+                        <circle cx="30" cy="45" r="3" fill="#e11d48" />
+                        <circle cx="100" cy="55" r="3" fill="#e11d48" />
+                        <circle cx="170" cy="45" r="3" fill="#e11d48" />
+                        <text x="100" y="85" text-anchor="middle" fill="#e11d48" font-weight="bold" font-size="12">INDONESIA</text>
+                    </svg>
+                </div>
+                <div class="space-y-2">
+                    <h2 class="text-3xl font-extrabold text-gray-800">Halo, Patriot Muda! 🇮🇩</h2>
+                    <p class="text-gray-500 text-lg">Bantu bangsa ini mengingat kembali detik-detik kemerdekaan kita!</p>
+                </div>
+                <div class="max-w-sm mx-auto space-y-4">
+                    <div class="relative">
+                        <input type="text" id="student-name" placeholder="Siapa namamu, Pahlawan?" 
+                               class="w-full p-4 pl-12 text-center text-lg border-3 border-gray-200 rounded-2xl focus:border-red-500 focus:ring-4 focus:ring-red-100 outline-none transition-all">
+                        <span class="absolute left-4 top-4 text-2xl">👤</span>
+                    </div>
+                    <button onclick="startGame()" class="w-full bg-red-600 hover:bg-red-700 text-white text-xl font-bold py-4 rounded-2xl shadow-[0_8px_0_rgb(153,27,27)] active:shadow-none active:translate-y-2 transition-all btn-bounce uppercase tracking-wider">
+                        Mulai Misi
+                    </button>
+                    <p class="text-xs text-gray-400 italic mt-2">Musik otomatis diputar saat misi dimulai</p>
+                </div>
+            </div>
+
+            <!-- Level 1: Drag and Drop -->
+            <div id="level-1" class="hidden space-y-6 animate-fadeIn">
+                <div class="flex items-center gap-4 bg-red-50 p-4 rounded-2xl border-2 border-red-100">
+                    <span class="text-3xl">⏳</span>
+                    <p class="text-red-800 font-bold">Level 1: Susun urutan peristiwa sejarah di bawah ini dengan tepat!</p>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div id="drag-items" class="space-y-3"></div>
+                    <div id="drop-zones" class="space-y-3">
+                        <div class="drop-zone rounded-2xl flex items-center justify-center text-gray-300 font-black text-xl" data-order="1">1</div>
+                        <div class="drop-zone rounded-2xl flex items-center justify-center text-gray-300 font-black text-xl" data-order="2">2</div>
+                        <div class="drop-zone rounded-2xl flex items-center justify-center text-gray-300 font-black text-xl" data-order="3">3</div>
+                        <div class="drop-zone rounded-2xl flex items-center justify-center text-gray-300 font-black text-xl" data-order="4">4</div>
+                    </div>
+                </div>
+                <button onclick="checkLevel1()" class="mt-8 w-full bg-green-500 hover:bg-green-600 text-white py-4 rounded-2xl font-black shadow-[0_6px_0_rgb(21,128,61)] active:translate-y-1 active:shadow-none transition-all">
+                    CEK URUTAN ✅
+                </button>
+            </div>
+
+            <!-- Level 2: Matching Word -->
+            <div id="level-2" class="hidden space-y-6 animate-fadeIn">
+                <div class="flex items-center gap-4 bg-blue-50 p-4 rounded-2xl border-2 border-blue-100">
+                    <span class="text-3xl">🤝</span>
+                    <p class="text-blue-800 font-bold">Level 2: Jodohkan tokoh pahlawan dengan jasa besarnya!</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div id="match-left" class="space-y-3"></div>
+                    <div id="match-right" class="space-y-3"></div>
+                </div>
+            </div>
+
+            <!-- Level 3: Multiple Choice -->
+            <div id="level-3" class="hidden space-y-6 text-center animate-fadeIn">
+                <div id="quiz-content" class="max-w-2xl mx-auto space-y-6"></div>
+            </div>
+
+            <!-- Skor Akhir -->
+            <div id="score-screen" class="hidden text-center space-y-8 py-10 animate-fadeIn">
+                <div class="relative inline-block">
+                    <span class="text-8xl">🏆</span>
+                    <div class="absolute -top-2 -right-2 bg-yellow-400 text-white rounded-full w-10 h-10 flex items-center justify-center font-bold shadow-lg">!</div>
+                </div>
+                <h2 class="text-4xl font-black text-gray-800 uppercase italic">Misi Berhasil!</h2>
+                <div class="bg-red-50 p-8 rounded-3xl border-4 border-red-100 inline-block">
+                    <p class="text-gray-500 font-bold uppercase tracking-widest text-sm mb-2 text-center">Skor Patriotik Anda</p>
+                    <div class="text-7xl font-black text-red-600" id="final-score-text">0</div>
+                </div>
+                <div>
+                    <button onclick="showCertificate()" class="bg-yellow-500 hover:bg-yellow-600 text-white px-12 py-5 rounded-3xl font-black text-xl shadow-[0_8px_0_rgb(180,83,9)] active:translate-y-1 transition-all">
+                        KLAIM SERTIFIKAT ✨
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sertifikat -->
+            <div id="certificate-screen" class="hidden animate-fadeIn">
+                <div id="certificate-print" class="certificate-bg text-center space-y-8">
+                    <div class="flex justify-between items-start">
+                        <svg width="60" height="60" viewBox="0 0 100 100">
+                             <circle cx="50" cy="50" r="45" fill="#fef3c7" stroke="#d4af37" stroke-width="2"/>
+                             <path d="M50 20 L60 40 L80 40 L65 55 L70 75 L50 65 L30 75 L35 55 L20 40 L40 40 Z" fill="#d4af37"/>
+                             <text x="50" y="90" text-anchor="middle" font-size="8" font-weight="bold" fill="#8b0000">BHINNEKA TUNGGAL IKA</text>
+                        </svg>
+                        <div class="text-right text-xs text-gray-400 font-mono uppercase">ID: 1945-PROK-2024</div>
+                    </div>
+                    
+                    <div class="space-y-2">
+                        <h1 class="text-red-800 text-4xl md:text-5xl font-black uppercase tracking-tighter">Sertifikat Kelulusan</h1>
+                        <p class="text-gray-500 text-lg italic">Diberikan sebagai penghargaan tertinggi kepada:</p>
+                    </div>
+
+                    <h2 id="cert-name" class="text-4xl md:text-5xl font-extrabold text-gray-900 border-b-4 border-red-600 inline-block px-12 pb-2">PEJUANG MUDA</h2>
+                    
+                    <p class="text-lg text-gray-700 max-w-lg mx-auto font-medium">
+                        Telah menunjukkan pemahaman yang luar biasa tentang <span class="text-red-600 font-bold">Sejarah Proklamasi Kemerdekaan Indonesia</span> 
+                        dan siap menjaga api semangat nasionalisme di masa depan.
+                    </p>
+
+                    <div class="flex justify-between items-end pt-12">
+                        <div class="text-left">
+                            <p class="text-xs text-gray-400 uppercase font-bold">Pencapaian:</p>
+                            <p id="cert-score" class="font-black text-4xl text-red-600">100</p>
+                        </div>
+                        <div class="text-right space-y-1">
+                            <p class="text-sm font-bold text-gray-700">Tigaraksa, <span id="cert-date"></span></p>
+                            <div class="h-12 flex justify-end items-center px-4">
+                                <svg width="100" height="40" viewBox="0 0 100 40">
+                                    <path d="M10,30 Q30,10 50,30 T90,20" stroke="#1f2937" fill="none" stroke-width="2" />
+                                </svg>
+                            </div>
+                            <p class="font-black border-t-2 border-gray-800 pt-1 text-sm uppercase">Rozzy (Guru Sejarah)</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-4 mt-8 no-print">
+                    <button onclick="window.print()" class="flex-1 bg-gray-800 text-white py-4 rounded-2xl font-bold hover:bg-black transition">CETAK / SIMPAN PDF</button>
+                    <button onclick="location.reload()" class="flex-1 bg-red-600 text-white py-4 rounded-2xl font-bold hover:bg-red-700 transition">MAIN LAGI</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        let gameState = {
+            name: '',
+            level: 0,
+            score: 0,
+            level1Score: 0,
+            level2Score: 0,
+            level3Score: 0,
+            isMusicPlaying: false
+        };
+
+        const music = document.getElementById('bgMusic');
+        const musicIcon = document.getElementById('musicIcon');
+        let playPromise = null;
+
+        function safePlay() {
+            playPromise = music.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => console.log("Audio deferred:", error));
+            }
+            return playPromise;
+        }
+
+        function toggleMusic() {
+            if (gameState.isMusicPlaying) {
+                if (playPromise !== null) {
+                    playPromise.then(() => {
+                        music.pause();
+                        musicIcon.innerText = "🔇";
+                        gameState.isMusicPlaying = false;
+                    });
+                } else {
+                    music.pause();
+                    musicIcon.innerText = "🔇";
+                    gameState.isMusicPlaying = false;
+                }
+            } else {
+                safePlay()?.then(() => {
+                    musicIcon.innerText = "🔊";
+                    gameState.isMusicPlaying = true;
+                });
+            }
+        }
+
+        const level1Data = [
+            { id: 'ev1', text: 'Bom Atom di Hiroshima', order: 1 },
+            { id: 'ev2', text: 'Peristiwa Rengasdengklok', order: 2 },
+            { id: 'ev3', text: 'Perumusan Teks Proklamasi', order: 3 },
+            { id: 'ev4', text: 'Proklamasi Kemerdekaan', order: 4 }
+        ];
+
+        const level2Data = {
+            left: [
+                { id: 't1', text: 'Sayuti Melik' },
+                { id: 't2', text: 'Fatmawati' },
+                { id: 't3', text: 'Sukarni' },
+                { id: 't4', text: 'Laks. Maeda' }
+            ],
+            right: [
+                { match: 't1', text: 'Mengetik naskah asli' },
+                { match: 't2', text: 'Menjahit Bendera Pusaka' },
+                { match: 't3', text: 'Mengusul penandatangan' },
+                { match: 't4', text: 'Menyediakan rumah rapat' }
+            ]
+        };
+
+        const level3Data = [
+            {
+                q: "Di manakah teks Proklamasi dibacakan?",
+                options: ["Lapangan Ikada", "Istana Negara", "Pegangsaan Timur 56", "Rumah Maeda"],
+                ans: 2
+            },
+            {
+                q: "Apa tujuan utama penculikan ke Rengasdengklok?",
+                options: ["Mengamankan dari Jepang", "Memaksa tanda tangan", "Menunggu sekutu datang", "Menyiapkan tentara"],
+                ans: 0
+            },
+            {
+                q: "Siapa penyusun teks proklamasi yang mewakili golongan tua?",
+                options: ["Sukarni & Wikana", "Soekarno & Hatta", "Sayuti & Latif", "Syahrir & Sudirman"],
+                ans: 1
+            }
+        ];
+
+        function startGame() {
+            const nameInput = document.getElementById('student-name').value;
+            if (!nameInput) {
+                alert("Namamu belum diisi, Pahlawan!");
+                return;
+            }
+            
+            safePlay()?.then(() => {
+                gameState.isMusicPlaying = true;
+                musicIcon.innerText = "🔊";
+            }).catch(err => {
+                console.log("Audio play deferred or blocked");
+            });
+
+            gameState.name = nameInput;
+            gameState.level = 1;
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('level-1').classList.remove('hidden');
+            document.getElementById('level-title').innerText = "Misi 1: Gerbang Waktu ⏳";
+            document.getElementById('progress-bar').style.width = '33%';
+            
+            initLevel1();
+        }
+
+        function initLevel1() {
+            const container = document.getElementById('drag-items');
+            container.innerHTML = "";
+            const shuffled = [...level1Data].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "draggable-item bg-white border-3 border-red-100 p-5 rounded-2xl shadow-sm font-bold text-gray-700 hover:border-red-400 hover:bg-red-50";
+                div.draggable = true;
+                div.innerText = item.text;
+                div.dataset.order = item.order;
+                div.id = item.id;
+                div.addEventListener('dragstart', (e) => e.dataTransfer.setData('text', e.target.id));
+                container.appendChild(div);
+            });
+
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.addEventListener('dragover', (e) => { e.preventDefault(); zone.classList.add('drag-over'); });
+                zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+                zone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    zone.classList.remove('drag-over');
+                    const draggable = document.getElementById(e.dataTransfer.getData('text'));
+                    if(zone.children.length > 0) document.getElementById('drag-items').appendChild(zone.children[0]);
+                    zone.innerHTML = "";
+                    zone.appendChild(draggable);
+                });
+            });
+        }
+
+        function checkLevel1() {
+            const zones = document.querySelectorAll('.drop-zone');
+            let correct = 0;
+            zones.forEach(zone => {
+                if(zone.children.length > 0 && zone.dataset.order == zone.children[0].dataset.order) correct++;
+            });
+            gameState.level1Score = (correct / 4) * 30;
+            nextLevel();
+        }
+
+        let selectedLeft = null;
+        let matchedCount = 0;
+
+        function initLevel2() {
+            document.getElementById('level-1').classList.add('hidden');
+            document.getElementById('level-2').classList.remove('hidden');
+            document.getElementById('level-title').innerText = "Misi 2: Persahabatan Pahlawan 🤝";
+            document.getElementById('progress-bar').style.width = '66%';
+
+            const leftContainer = document.getElementById('match-left');
+            const rightContainer = document.getElementById('match-right');
+            leftContainer.innerHTML = "";
+            rightContainer.innerHTML = "";
+
+            level2Data.left.sort(() => Math.random() - 0.5).forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "match-btn w-full p-4 bg-white border-2 border-gray-100 rounded-2xl shadow-sm font-bold text-gray-700";
+                btn.innerText = item.text;
+                btn.onclick = () => {
+                    if(btn.classList.contains('matched')) return;
+                    document.querySelectorAll('#match-left .match-btn').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedLeft = item.id;
+                };
+                leftContainer.appendChild(btn);
+            });
+
+            level2Data.right.sort(() => Math.random() - 0.5).forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = "match-btn w-full p-4 bg-white border-2 border-gray-100 rounded-2xl shadow-sm font-bold text-gray-600 text-sm";
+                btn.innerText = item.text;
+                btn.onclick = () => {
+                    if(!selectedLeft || btn.classList.contains('matched')) return;
+                    if(item.match === selectedLeft) {
+                        btn.classList.add('matched');
+                        const leftBtn = Array.from(document.querySelectorAll('#match-left .match-btn')).find(b => b.classList.contains('selected'));
+                        leftBtn.classList.remove('selected');
+                        leftBtn.classList.add('matched');
+                        matchedCount++;
+                        selectedLeft = null;
+                        if(matchedCount === 4) {
+                            gameState.level2Score = 30;
+                            setTimeout(nextLevel, 1000);
+                        }
+                    } else {
+                        btn.classList.add('bg-red-100');
+                        setTimeout(() => btn.classList.remove('bg-red-100'), 400);
+                    }
+                };
+                rightContainer.appendChild(btn);
+            });
+        }
+
+        let currentQ = 0;
+        let qCorrect = 0;
+
+        function initLevel3() {
+            document.getElementById('level-2').classList.add('hidden');
+            document.getElementById('level-3').classList.remove('hidden');
+            document.getElementById('level-title').innerText = "Misi Terakhir: Ujian Patriot! 🎖️";
+            document.getElementById('progress-bar').style.width = '90%';
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const data = level3Data[currentQ];
+            document.getElementById('quiz-content').innerHTML = `
+                <div class="animate-fadeIn">
+                    <p class="text-red-500 font-bold mb-2 uppercase">Pertanyaan ${currentQ + 1}/3</p>
+                    <h3 class="text-2xl font-black text-gray-800 mb-8">${data.q}</h3>
+                    <div class="grid grid-cols-1 gap-4">
+                        ${data.options.map((opt, i) => `
+                            <button onclick="checkAnswer(${i})" class="w-full p-5 bg-white border-3 border-gray-100 rounded-2xl hover:border-red-500 hover:bg-red-50 transition font-bold text-left text-gray-700 flex items-center">
+                                <span class="flex-shrink-0 w-10 h-10 bg-red-50 text-red-600 rounded-full flex items-center justify-center mr-4 text-xl">${String.fromCharCode(65+i)}</span> 
+                                <span>${opt}</span>
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(idx) {
+            if(idx === level3Data[currentQ].ans) qCorrect++;
+            currentQ++;
+            if(currentQ < 3) showQuestion();
+            else {
+                gameState.level3Score = (qCorrect / 3) * 40;
+                finishGame();
+            }
+        }
+
+        function nextLevel() {
+            if(gameState.level === 1) { gameState.level = 2; initLevel2(); }
+            else if(gameState.level === 2) { gameState.level = 3; initLevel3(); }
+        }
+
+        function finishGame() {
+            gameState.score = Math.round(gameState.level1Score + gameState.level2Score + gameState.level3Score);
+            document.getElementById('level-3').classList.add('hidden');
+            document.getElementById('score-screen').classList.remove('hidden');
+            document.getElementById('level-title').innerText = "OPERASI SELESAI!";
+            document.getElementById('progress-bar').style.width = '100%';
+            document.getElementById('final-score-text').innerText = gameState.score;
+        }
+
+        function showCertificate() {
+            document.getElementById('score-screen').classList.add('hidden');
+            document.getElementById('certificate-screen').classList.remove('hidden');
+            document.getElementById('cert-name').innerText = gameState.name;
+            document.getElementById('cert-score').innerText = gameState.score;
+            document.getElementById('cert-date').innerText = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+    </script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white !important; padding: 0 !important; }
+            #game-container { box-shadow: none !important; border: none !important; }
+            .certificate-bg { box-shadow: none !important; width: 100% !important; margin: 0 !important; }
+        }
+    </style>
+</body>
+</html>
